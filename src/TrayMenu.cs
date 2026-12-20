@@ -242,7 +242,8 @@ namespace MicNap
                 float scale = e.Item.Owner?.DeviceDpi / 96f ?? 1f;
                 RectangleF r = e.ImageRectangle;
                 float s = Math.Min(r.Width, r.Height);
-                float x = r.X + (r.Width - s) / 2;
+                // A little to the right of its column, so it does not hug the menu's left edge.
+                float x = r.X + (r.Width - s) / 2 + 7 * scale;
                 float y = r.Y + (r.Height - s) / 2;
 
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
