@@ -19,8 +19,6 @@ A tiny Windows tray app that **puts every microphone to sleep** with one click: 
 
 ![The install window](docs/images/setup-install.png)
 
-*[Leggi in italiano](README.it.md)*
-
 ## Download and install
 
 1. Download `MicNap.exe` from the [latest release](../../releases/latest).
