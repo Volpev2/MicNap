@@ -217,6 +217,15 @@ namespace MicNap
                 bool shortcut = e.Item is ToolStripMenuItem item && e.Text == item.ShortcutKeyDisplayString;
                 bool muted = ReferenceEquals(e.Item.Tag, Muted);
                 e.TextColor = !e.Item.Enabled || shortcut || muted ? SecondaryText : Text;
+
+                // WinForms places a menu item's text a few pixels too high: centre it in the item, so it
+                // lines up with the check mark and the highlight.
+                if (e.Item is ToolStripMenuItem)
+                {
+                    Rectangle r = e.TextRectangle;
+                    e.TextRectangle = new Rectangle(r.X, (e.Item.Height - r.Height) / 2, r.Width, r.Height);
+                }
+
                 base.OnRenderItemText(e);
             }
 
