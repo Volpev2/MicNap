@@ -10,7 +10,7 @@ Thanks for wanting to help! Bug reports, ideas, translations of the docs and cod
 
 ## Contributor License Agreement (CLA)
 
-Before your first pull request can be merged, you need to sign the [MicNap CLA](CLA.md). It takes one comment: a bot explains how on your pull request.
+Before your pull request can be merged, you need to accept the [MicNap CLA](CLA.md): tick the CLA box in the pull request form. A pull request without the tick is not merged.
 
 In short: you keep the copyright of your work, and you allow the project to use and relicense it. This keeps the project able to change its license in the future without having to find every past contributor.
 

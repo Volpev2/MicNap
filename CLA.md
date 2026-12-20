@@ -40,8 +40,8 @@ Apart from the licenses granted above, You keep all rights, title and interest i
 
 ## How to sign
 
-When You open your first pull request, a bot asks You to sign. Reply with this exact comment:
+Tick this box in the form of your pull request:
 
-> I have read the CLA Document and I hereby sign the CLA
+> I have read the MicNap CLA and I agree to it for this and all my future contributions.
 
-The bot records Your GitHub username, the pull request and the date. You only sign once.
+The ticked box stays in the pull request on GitHub, with Your username and the date. You only need to sign once.

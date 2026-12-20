@@ -12,4 +12,4 @@
 - [ ] The build has no warnings.
 - [ ] No network access, no telemetry, no admin rights, no third-party packages (see CONTRIBUTING.md).
 - [ ] UI texts, comments and commit messages are in English.
-- [ ] I have signed the CLA (see CLA.md; the bot asks on your first pull request).
+- [ ] I have read the [MicNap CLA](https://github.com/Volpev2/MicNap/blob/main/CLA.md) and I agree to it for this and all my future contributions.
