@@ -16,6 +16,9 @@
     <Product>MicNap</Product>
     <Description>Tray app that mutes or unmutes every microphone at system level.</Description>
     <Version>1.0.0</Version>
+    <Company>Luca Protti</Company>
+    <Authors>Luca Protti</Authors>
+    <Copyright>© 2026 Luca Protti. Apache License 2.0.</Copyright>
 
     <!-- Runs as the normal user, never elevated (requestedExecutionLevel asInvoker). -->
     <ApplicationManifest>app.manifest</ApplicationManifest>
