@@ -28,6 +28,7 @@ MicNap appears in the Start menu and in **Settings → Apps → Installed apps**
 
 - To **update**, download the new version and double-click it: the window offers **Update**. Your settings are kept.
 - To **uninstall**: Start → **Installed apps** → **MicNap** → **⋯** → **Uninstall**. MicNap wakes your microphones up and removes everything it created.
+- **No window** (scripts, IT): `MicNap.exe --silent` installs or updates, `MicNap.exe --uninstall --silent` uninstalls. Exit code 0 means done; on failure the reason is in the error log.
 
 ### What you need
 

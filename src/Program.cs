@@ -4,6 +4,7 @@
 // How it starts:
 //   MicNap.exe --uninstall      -> uninstall (what Settings > Apps runs)
 //   MicNap.exe from elsewhere   -> offers to install (or update) itself for this user
+//   add --silent to either      -> the same with no window (used by winget); exit code 0 = done
 //   the installed MicNap.exe    -> the tray app
 
 using System;
@@ -25,34 +26,49 @@ namespace MicNap
         private static int _crashShown;
 
         [STAThread]
-        private static void Main(string[] args)
+        private static int Main(string[] args)
         {
             ApplicationConfiguration.Initialize();
             CatchUnexpectedErrors();
+            bool silent = HasArgument(args, Installer.SilentArgument);
 
-            if (Array.Exists(args, a => string.Equals(a, Installer.UninstallArgument, StringComparison.OrdinalIgnoreCase)))
+            if (HasArgument(args, Installer.UninstallArgument))
             {
+                if (silent)
+                {
+                    return Installer.UninstallSilently();
+                }
+
                 Installer.Uninstall();
-                return;
+                return 0;
             }
 
             if (!Installer.IsRunningInstalledCopy)
             {
+                if (silent)
+                {
+                    return Installer.InstallSilently();
+                }
+
                 Installer.OfferInstall();
-                return;
+                return 0;
             }
 
             using var mutex = new Mutex(initiallyOwned: true, MutexName, out bool createdNew);
             if (!createdNew)
             {
                 // Already running: its icon is in the tray. Start nothing else.
-                return;
+                return 0;
             }
 
             using var app = new TrayApp();
             Application.Run(app);
             GC.KeepAlive(mutex);
+            return 0;
         }
+
+        private static bool HasArgument(string[] args, string argument) =>
+            Array.Exists(args, a => string.Equals(a, argument, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>An error nobody expected is written to the local error log, and the user is told
         /// where to find it, instead of Windows' generic crash dialog.</summary>

@@ -6,7 +6,8 @@
 //   - entry in Settings > Apps > Installed apps:
 //       HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\MicNap
 //   - start with Windows (HKCU Run), then starts the installed copy.
-// Uninstall (Windows runs "MicNap.exe --uninstall" from the Apps list):
+// Silent install or update, with no window (used by winget): "MicNap.exe --silent".
+// Uninstall (Windows runs "MicNap.exe --uninstall" from the Apps list; add --silent for no window):
 //   - closes the running copy, unblocks the microphones, removes everything above,
 //     then deletes its own .exe and folder a moment after it has exited.
 
@@ -26,6 +27,7 @@ namespace MicNap
     internal static class Installer
     {
         public const string UninstallArgument = "--uninstall";
+        public const string SilentArgument = "--silent";
 
         // Named event the running copy listens to, so the installer and uninstaller can close it politely.
         public const string ExitEventName = @"Local\MicNap-Exit-6F0B2C1E-3A57-4C8E-9D2B-7E1A5B9C4D03";
@@ -53,6 +55,10 @@ namespace MicNap
             using var window = new SetupWindow(File.Exists(InstalledExe) ? SetupMode.Update : SetupMode.Install);
             Application.Run(window);
         }
+
+        /// <summary>Installs (or updates) with no window. Returns the exit code: 0 = done, 1 = failed
+        /// (the reason is in the error log).</summary>
+        public static int InstallSilently() => RunSilently(InstallSteps(), "silent install") ? 0 : 1;
 
         /// <summary>The install (or update) steps, in order, each with the text the window shows while it runs.</summary>
         public static SetupStep[] InstallSteps() => new[]
@@ -110,15 +116,32 @@ namespace MicNap
 
             if (done)
             {
-                if (IsRunningInstalledCopy)
-                {
-                    DeleteSelfAfterExit();
-                }
-                else
-                {
-                    TryRun(() => File.Delete(InstalledExe));
-                    TryRun(() => Directory.Delete(InstallDir));
-                }
+                RemoveProgramFile();
+            }
+        }
+
+        /// <summary>Uninstalls with no window. Returns the exit code: 0 = done, 1 = failed.</summary>
+        public static int UninstallSilently()
+        {
+            if (!RunSilently(UninstallSteps(), "silent uninstall"))
+            {
+                return 1;
+            }
+
+            RemoveProgramFile();
+            return 0;
+        }
+
+        private static void RemoveProgramFile()
+        {
+            if (IsRunningInstalledCopy)
+            {
+                DeleteSelfAfterExit();
+            }
+            else
+            {
+                TryRun(() => File.Delete(InstalledExe));
+                TryRun(() => Directory.Delete(InstallDir));
             }
         }
 
@@ -176,6 +199,32 @@ namespace MicNap
         }
 
         // ---- Helpers ---------------------------------------------------------------------------
+
+        /// <summary>Runs the steps one after the other on this thread. Stops at the first failure and writes
+        /// it to the error log, as the setup window does.</summary>
+        private static bool RunSilently(SetupStep[] steps, string context)
+        {
+            // The audio step needs a WinForms context, as it has in the setup window.
+            using var ui = new WindowsFormsSynchronizationContext();
+            SynchronizationContext.SetSynchronizationContext(ui);
+
+            foreach (SetupStep step in steps)
+            {
+                try
+                {
+                    step.Run();
+                }
+#pragma warning disable CA1031 // Any failure must end as a log entry and an exit code, never as a crash dialog.
+                catch (Exception ex)
+#pragma warning restore CA1031
+                {
+                    ErrorLog.Write(ErrorLog.Describe(ex, context + ": " + step.Label));
+                    return false;
+                }
+            }
+
+            return true;
+        }
 
         /// <summary>Asks any running MicNap to exit; closes it by force only if it does not answer.
         /// Only one MicNap can run at a time (see Program), so a copy started from any folder must close.</summary>
