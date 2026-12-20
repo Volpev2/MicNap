@@ -1,0 +1,51 @@
+# Publishes a release when a version tag is pushed (for example v1.0.0):
+#   MicNap.exe        small, needs the .NET 10 Desktop Runtime
+#   MicNap-full.exe   larger, works on any 64-bit Windows 10/11
+#   SHA256SUMS.txt    fingerprints, to check that a download was not changed
+# Everything is built here from the tagged source code, never on a personal PC.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Tests
+        run: dotnet run --project tests/MicNap.Tests -c Release
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          dotnet publish MicNap.csproj -c Release -o out/small "-p:Version=$version"
+          dotnet publish MicNap.csproj -c Release -o out/full "-p:Version=$version" `
+            --self-contained true -p:EnableCompressionInSingleFile=true
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item out/small/MicNap.exe release/MicNap.exe
+          Copy-Item out/full/MicNap.exe release/MicNap-full.exe
+          Get-ChildItem release/*.exe | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
+          } | Set-Content release/SHA256SUMS.txt -Encoding ascii
+
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME release/MicNap.exe release/MicNap-full.exe release/SHA256SUMS.txt `
+            --repo $env:GITHUB_REPOSITORY --title "MicNap $env:GITHUB_REF_NAME" --generate-notes

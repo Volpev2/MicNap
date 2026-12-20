@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MicNap: put your microphone to sleep</title>
+<meta name="description" content="A tiny, free Windows tray app that mutes every microphone on your PC with one click. No admin rights, no internet, no data collected. Open source.">
+<meta property="og:title" content="MicNap: put your microphone to sleep">
+<meta property="og:description" content="One click in the tray mutes every microphone on your PC, for every app. Free and open source.">
+<meta property="og:type" content="website">
+<meta name="color-scheme" content="light dark">
+<!-- No trackers, no cookies, no fonts or scripts from other sites: this page loads nothing but itself. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231E2228'/%3E%3Crect x='9' y='4' width='6' height='10' rx='3' fill='%2334D36B'/%3E%3Cpath d='M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V19M9 19.5h6' stroke='%2334D36B' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #F7F8FA;
+    --surface: #FFFFFF;
+    --text: #1B1D21;
+    --muted: #5C636E;
+    --border: #DDE1E7;
+    --accent: #167F45;
+    --on-accent: #FFFFFF;
+    --awake: #14804A;
+    --napping: #C42B1C;
+    --bar: #EEF0F3;
+    --bar-text: #1B1D21;
+    --tile: #1E2228;
+    --shadow: 0 1px 2px rgba(20, 24, 30, .06), 0 8px 24px rgba(20, 24, 30, .08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16191E;
+      --surface: #1E2228;
+      --text: #F2F3F5;
+      --muted: #A9B1BC;
+      --border: #333A44;
+      --accent: #34D36B;
+      --on-accent: #0E1A12;
+      --awake: #34D36B;
+      --napping: #FF6B6B;
+      --bar: #23272E;
+      --bar-text: #F2F3F5;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  a { color: inherit; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* Header */
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 19px; text-decoration: none; }
+  .brand svg { width: 32px; height: 32px; }
+  nav a { color: var(--muted); text-decoration: none; margin-left: 22px; font-size: 15px; }
+  nav a:hover { color: var(--text); }
+
+  /* Hero */
+  .hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; padding-top: 56px; padding-bottom: 72px; }
+  h1 { font-size: clamp(38px, 5.4vw, 58px); line-height: 1.08; letter-spacing: -.02em; margin: 0 0 18px; font-weight: 700; }
+  h1 .zz { color: var(--napping); }
+  .lead { font-size: 19px; color: var(--muted); margin: 0 0 30px; max-width: 34em; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 13px 22px; border-radius: 10px; font-weight: 600; font-size: 16px; text-decoration: none;
+    border: 1px solid var(--border); background: var(--surface);
+  }
+  .btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .btn.primary:hover { filter: brightness(1.07); }
+  .btn:not(.primary):hover { border-color: var(--muted); }
+  .btn svg { width: 18px; height: 18px; }
+  .fine { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+
+  /* Demo: a little taskbar with the real MicNap icon */
+  .demo {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow);
+    padding: 28px 24px 22px; position: relative;
+  }
+  .screen { height: 170px; border-radius: 10px; position: relative; overflow: hidden;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--bg)), var(--bg) 70%); }
+  .call {
+    position: absolute; left: 18px; top: 18px; width: 210px; padding: 12px 14px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); font-size: 13px;
+  }
+  .call-head { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--napping); }
+  .bars { display: flex; align-items: center; gap: 3px; height: 26px; margin: 10px 0 6px; }
+  .bars i { width: 4px; height: 6px; border-radius: 2px; background: var(--awake); animation: talk 0.9s ease-in-out infinite; }
+  .bars i:nth-child(2n) { animation-delay: .15s; } .bars i:nth-child(3n) { animation-delay: .3s; } .bars i:nth-child(5n) { animation-delay: .45s; }
+  @keyframes talk { 0%, 100% { height: 5px; } 50% { height: 24px; } }
+  .demo.napping .bars i { animation: none; height: 3px; background: var(--muted); opacity: .5; }
+  .call-state { color: var(--muted); }
+  .tip {
+    position: absolute; right: 64px; bottom: 14px; padding: 7px 12px; border-radius: 8px; font-size: 14px;
+    background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); white-space: nowrap;
+    transition: opacity .25s;
+  }
+  .taskbar {
+    margin-top: 10px; height: 48px; border-radius: 10px; background: var(--bar); color: var(--bar-text);
+    display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 0 12px; font-size: 13px;
+  }
+  .tray-ic { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+  .tray-ic svg { width: 18px; height: 18px; }
+  #mic { border: 0; background: transparent; cursor: pointer; position: relative; padding: 0; }
+  #mic:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
+  #mic svg { width: 24px; height: 24px; transition: color .2s; color: var(--awake); }
+  #mic.napping svg { color: var(--napping); }
+  .clock { text-align: right; line-height: 1.25; margin-left: 6px; }
+  .z { position: absolute; font-weight: 700; color: var(--napping); opacity: 0; pointer-events: none; font-size: 13px; }
+  #mic.napping .z { animation: float 2.4s ease-out infinite; }
+  #mic.napping .z:nth-child(2) { animation-delay: .8s; }
+  #mic.napping .z:nth-child(3) { animation-delay: 1.6s; }
+  @keyframes float {
+    0% { transform: translate(8px, -6px) scale(.7); opacity: 0; }
+    25% { opacity: 1; }
+    100% { transform: translate(20px, -34px) scale(1.15); opacity: 0; }
+  }
+  .hint { margin: 12px 2px 0; font-size: 14px; color: var(--muted); text-align: center; }
+
+  /* Sections */
+  section { padding: 64px 0; border-top: 1px solid var(--border); }
+  h2 { font-size: 30px; letter-spacing: -.01em; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 34px; max-width: 40em; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+  .card h3 { font-size: 17px; margin: 12px 0 6px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+  .ic svg { width: 20px; height: 20px; }
+  kbd { font: 600 13px/1 "Segoe UI", system-ui, sans-serif; padding: 3px 6px; border: 1px solid var(--border);
+    border-bottom-width: 2px; border-radius: 5px; background: var(--bg); color: var(--text); }
+
+  ol.steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: s; }
+  ol.steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+  ol.steps li::before {
+    content: counter(s); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+    background: var(--accent); color: var(--on-accent); font-weight: 700; margin-bottom: 12px;
+  }
+  ol.steps strong { display: block; margin-bottom: 4px; }
+  ol.steps span { color: var(--muted); font-size: 15.5px; }
+  .note { margin-top: 22px; padding: 16px 18px; border-radius: 12px; border: 1px dashed var(--border); color: var(--muted); font-size: 15px; }
+  .note b { color: var(--text); }
+
+  .privacy { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  .checks { list-style: none; padding: 0; margin: 0; }
+  .checks li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .checks li:last-child { border-bottom: 0; }
+  .checks svg { flex: none; width: 22px; height: 22px; color: var(--accent); margin-top: 2px; }
+
+  footer { border-top: 1px solid var(--border); padding: 30px 0 46px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: space-between; }
+  footer a { color: var(--muted); }
+  footer p { margin: 0; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 36px; padding-top: 28px; padding-bottom: 56px; }
+    .grid, ol.steps, .privacy { grid-template-columns: 1fr; }
+    nav a:not(.gh) { display: none; }
+    .tip { right: 10px; left: 10px; white-space: normal; text-align: center; }
+    .call { left: 10px; right: 10px; width: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bars i { animation: none; height: 14px; }
+    #mic.napping .z { animation: none; opacity: 1; transform: translate(14px, -18px); }
+    #mic.napping .z:nth-child(n+2) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mic" viewBox="0 0 24 24">
+    <rect x="8.6" y="2.5" width="6.8" height="12" rx="3.4" fill="currentColor"/>
+    <path d="M5.5 10.8a6.5 6.5 0 0 0 13 0M12 17.4v3.1M8.6 21h6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-gh" viewBox="0 0 16 16">
+    <path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+  </symbol>
+  <symbol id="i-download" viewBox="0 0 24 24">
+    <path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="MicNap home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1E2228"/><use href="#i-mic" x="4" y="4" width="24" height="24" style="color:#34D36B"/></svg>
+      MicNap
+    </a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="#privacy">Privacy</a>
+      <a class="gh" data-repo-link href="https://github.com/">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <h1>Put your microphone to sleep<span class="zz">.</span></h1>
+      <p class="lead">One click in the Windows tray mutes <strong>every</strong> microphone on your PC, for every app. Click again and it wakes up. A tiny, free app that never goes online.</p>
+      <div class="actions">
+        <a class="btn primary" data-download-link href="https://github.com/">
+          <svg aria-hidden="true"><use href="#i-download"/></svg>Download for Windows
+        </a>
+        <a class="btn" data-repo-link href="https://github.com/">
+          <svg aria-hidden="true"><use href="#i-gh"/></svg>Source code
+        </a>
+      </div>
+      <p class="fine">Free and open source · Windows 10 and 11 (64-bit) · about 250 KB</p>
+    </div>
+
+    <div class="demo" aria-label="Interactive demo of the MicNap tray icon">
+      <div class="screen">
+        <div class="call" aria-hidden="true">
+          <div class="call-head"><span class="dot"></span>Team call</div>
+          <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="call-state" id="callState">Everyone can hear you</div>
+        </div>
+        <div class="tip" id="tip" role="status">MicNap: mic is awake</div>
+      </div>
+      <div class="taskbar">
+        <span class="tray-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <button class="tray-ic" id="mic" type="button" aria-pressed="false" aria-label="MicNap: mic is awake. Click to put it to sleep.">
+          <svg aria-hidden="true"><use href="#i-mic"/></svg>
+          <span class="z" aria-hidden="true">z</span><span class="z" aria-hidden="true">z</span><span class="z" aria-hidden="true">z</span>
+        </button>
+        <span class="tray-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l4 4V6L7 10H4zM15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="clock" aria-hidden="true">10:42<br>19/12/2026</span>
+      </div>
+      <p class="hint">Try it: click the microphone.</p>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Mute for real, everywhere</h2>
+      <p class="sub">Not a mute button inside one app: MicNap flips the Windows switch itself, so every app hears silence until you wake the mic up.</p>
+      <div class="grid">
+        <div class="card">
+          <div class="ic"><svg aria-hidden="true"><use href="#i-mic"/></svg></div>
+          <h3>One click or <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd></h3>
+          <p>Click the tray icon or press the shortcut anywhere. Green means awake, red means napping.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.4-3 8.2-7 9.5-4-1.3-7-5.1-7-9.5V6l7-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+          <h3>Stays asleep</h3>
+          <p>If an app tries to unmute a napping mic, MicNap puts it back to sleep right away.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V3m6 4V3M7 7h10v4a5 5 0 0 1-10 0V7zm5 9v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h3>Every microphone</h3>
+          <p>Built-in, USB, headset, audio interface: all of them, even one you plug in later.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+          <h3>Starts with Windows</h3>
+          <p>Always ready next to the clock. You can turn this off from the right-click menu.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+          <h3>Tiny and light</h3>
+          <p>About 250 KB, and it uses almost no processor time while it waits.</p>
+        </div>
+        <div class="card">
+          <div class="ic"><svg aria-hidden="true"><use href="#i-gh"/></svg></div>
+          <h3>Open source</h3>
+          <p>Every line of code is public, under the Apache 2.0 license. Contributions are welcome.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Install in a minute</h2>
+      <p class="sub">No administrator password needed. MicNap installs just for you and shows up in Settings → Apps, so you can uninstall it like any other app.</p>
+      <ol class="steps">
+        <li><strong>Download</strong><span>Get <code>MicNap.exe</code> from the <a data-download-link href="https://github.com/">latest release</a>.</span></li>
+        <li><strong>Double-click, then Install</strong><span>The same file updates MicNap later: open the new version and click Update.</span></li>
+        <li><strong>Keep it in sight</strong><span>Drag the microphone from the <b>^</b> arrow onto the taskbar, next to the clock.</span></li>
+      </ol>
+      <div class="note">
+        <b>"Windows protected your PC"?</b> MicNap is not digitally signed yet, so SmartScreen may warn you the first time. Click <b>More info → Run anyway</b>.
+        MicNap needs the free <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 Desktop Runtime</a>: if it is missing, Windows shows a link to get it.
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap privacy">
+      <div>
+        <h2>Nothing leaves your PC</h2>
+        <p class="sub">MicNap only switches the Windows mute on and off. It never listens to your microphones, and it has no code that connects to the internet.</p>
+        <a class="btn" data-repo-file="PRIVACY.md" href="https://github.com/">Read the privacy policy</a>
+      </div>
+      <ul class="checks">
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><strong>No internet.</strong> MicNap never connects to anything.</span></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><strong>No telemetry.</strong> No statistics, no tracking, no accounts.</span></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><strong>No admin rights.</strong> It runs as a normal user, always.</span></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><strong>No leftovers.</strong> Uninstalling wakes your mics up and removes everything.</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 Luca Protti · Code under the <a data-repo-file="LICENSE" href="https://github.com/">Apache License 2.0</a> · The MicNap name and icon are <a data-repo-file="TRADEMARKS.md" href="https://github.com/">not part of the license</a></p>
+    <p>Built with AI: written by Claude (Anthropic) under the direction of Luca Protti, who designed and tested it.</p>
+    <p><a data-repo-link href="https://github.com/">GitHub</a> · <a href="mailto:contact@lucaprotti.com">contact@lucaprotti.com</a></p>
+  </div>
+</footer>
+
+<script>
+  // Links to the GitHub repository. On GitHub Pages (owner.github.io/repo) they are worked out from the
+  // address of this page; set REPO by hand ("owner/repo") if the page is served from a custom domain.
+  (function () {
+    var REPO = "";
+    var host = location.hostname, parts = location.pathname.split("/").filter(Boolean);
+    if (!REPO && /\.github\.io$/.test(host) && parts.length) {
+      REPO = host.replace(/\.github\.io$/, "") + "/" + parts[0];
+    }
+    if (!REPO) { return; }
+    var base = "https://github.com/" + REPO;
+    document.querySelectorAll("[data-repo-link]").forEach(function (a) { a.href = base; });
+    document.querySelectorAll("[data-repo-file]").forEach(function (a) { a.href = base + "/blob/main/" + a.dataset.repoFile; });
+    document.querySelectorAll("[data-download-link]").forEach(function (a) { a.href = base + "/releases/latest"; });
+  })();
+
+  // The demo: the icon naps and wakes up by itself until the visitor clicks it.
+  (function () {
+    var mic = document.getElementById("mic"), tip = document.getElementById("tip");
+    var demo = document.querySelector(".demo"), callState = document.getElementById("callState");
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function set(napping) {
+      mic.classList.toggle("napping", napping);
+      demo.classList.toggle("napping", napping);
+      callState.textContent = napping ? "Everyone hears silence" : "Everyone can hear you";
+      mic.setAttribute("aria-pressed", String(napping));
+      tip.textContent = napping ? "MicNap: mic is napping 💤 (muted)" : "MicNap: mic is awake";
+      mic.setAttribute("aria-label", napping ? "MicNap: mic is napping. Click to wake it up." : "MicNap: mic is awake. Click to put it to sleep.");
+    }
+    var auto = reduced ? null : setInterval(function () { set(!mic.classList.contains("napping")); }, 2600);
+    mic.addEventListener("click", function () {
+      if (auto) { clearInterval(auto); auto = null; }
+      set(!mic.classList.contains("napping"));
+    });
+  })();
+</script>
+</body>
+</html>

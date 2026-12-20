@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+
+    <!-- Quality rules from Microsoft's code analyzers; any warning stops the build. -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>MicNap</AssemblyName>
+    <RootNamespace>MicNap</RootNamespace>
+    <Product>MicNap</Product>
+    <Description>Tray app that mutes or unmutes every microphone at system level.</Description>
+    <Version>1.0.0</Version>
+
+    <!-- Runs as the normal user, never elevated (requestedExecutionLevel asInvoker). -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>assets\MicNap.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+
+    <!-- One small .exe that uses the .NET Desktop Runtime installed on the PC. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The tests are a separate program (tests/MicNap.Tests). -->
+    <Compile Remove="tests/**" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,53 @@
+name: Bug report
+description: Something doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem!
+        For security problems, please don't use this form: see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: micnap-version
+    attributes:
+      label: MicNap version
+      description: Settings → Apps → Installed apps → MicNap shows it.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: windows-version
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2"
+    validations:
+      required: true
+  - type: textarea
+    id: mics
+    attributes:
+      label: Microphones
+      description: Which microphones are connected (built-in, USB headset, audio interface...)?
+  - type: textarea
+    id: error-log
+    attributes:
+      label: Error details (optional)
+      description: |
+        If MicNap showed an error, paste the details here: the "Copy details" button, or the file
+        %LOCALAPPDATA%\MicNap\error.log. Check it first: it may contain folder paths with your Windows user name.
+      render: text
